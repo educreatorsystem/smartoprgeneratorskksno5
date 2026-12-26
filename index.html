@@ -858,9 +858,9 @@
 
     <script>
         // CONFIGURATION & CONSTANTS
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZUZYHihfFyWFfoyj2RKGji__JdNLEU5hbKUMX4-lJYHIES8ky9gbCUH_1xtS8CywP/exec";
-        const SHEET_ID = "1U4laSGNStUauoiJHoK61Unx__VTBPMDvT33Qkw9ZOj4";
-        const DRIVE_FOLDER_ID = "1p15muaM4GAsNUhLlOXW8HuYRGRFEBql";
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw1XroiNotVqQIuH3n9iO_mm8RWP-mykHvcZPcV2l5GSsZEpKePDrP4xQ9Pd3PekjbG/exec";
+        const SHEET_ID = "1m5BKG3I86TjLAc-J3nnFstbd4s-KTr6Ms-nDy_jvAMI";
+        const DRIVE_FOLDER_ID = "1p15muaM4GAsNUhLlOXW8HuYRGRFEBql-";
 
         // APP STATE
         let reportsData = [];
@@ -2139,7 +2139,7 @@
         // LOCAL STORAGE HELPERS
         function saveLocalReports() {
             try {
-                localStorage.setItem('opr_sk_kelapa_sawit_no5_20261226_data', JSON.stringify(reportsData));
+                localStorage.setItem('opr_sk_kelapa_sawit_no5_20261226_newsheet_data', JSON.stringify(reportsData));
             } catch (e) {
                 console.warn("Local storage write error:", e);
             }
@@ -2147,7 +2147,7 @@
 
         function loadLocalReports() {
             try {
-                const stored = localStorage.getItem('opr_sk_kelapa_sawit_no5_20261226_data');
+                const stored = localStorage.getItem('opr_sk_kelapa_sawit_no5_20261226_newsheet_data');
                 if (stored) {
                     reportsData = JSON.parse(stored);
                 } else {
@@ -2269,7 +2269,7 @@
 /* Integration: 4 designs from SMART_OPR_4_Templat(1).html. Existing storage, editing and Google Sheets logic untouched. */
 const OPR_ADDED_TEMPLATE_NAMES={asal:'Templat Asal',blue:'Corporate Blue',gold:'Emerald Gold',minimal:'Modern Minimalist',sport:'Sporty Dynamic'};
 let selectedOprTemplate='asal';
-try {const saved=localStorage.getItem('opr_sk_kelapa_sawit_no5_20261226_template');if(OPR_ADDED_TEMPLATE_NAMES[saved])selectedOprTemplate=saved;}catch(e){}
+try {const saved=localStorage.getItem('opr_sk_kelapa_sawit_no5_20261226_newsheet_template');if(OPR_ADDED_TEMPLATE_NAMES[saved])selectedOprTemplate=saved;}catch(e){}
 function oprSetText(id,v){const e=document.getElementById(id);if(e)e.textContent=(v===undefined||v===null||v==='')?'-':String(v);}
 function oprNumbered(v){return String(v||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((s,i)=>`${i+1}. ${s.replace(/^\d+[.)]\s*/, '')}`).join('\n');}
 function oprUpdateFit(){
@@ -2330,7 +2330,7 @@ function oprRenderChosenTemplate(){
 function chooseOprTemplate(name){
  if(!OPR_ADDED_TEMPLATE_NAMES[name])return;
  selectedOprTemplate=name;
- try{localStorage.setItem('opr_sk_kelapa_sawit_no5_20261226_template',name)}catch(e){}
+ try{localStorage.setItem('opr_sk_kelapa_sawit_no5_20261226_newsheet_template',name)}catch(e){}
  oprRenderChosenTemplate();
 }
 window.chooseOprTemplate=chooseOprTemplate;

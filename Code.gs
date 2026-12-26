@@ -3,8 +3,8 @@
  * Backend 2026-12-26: Google Sheets + Google Drive, JSONP read/verify
  * Deploy: Web App, Execute as Me, access Anyone (if permitted by organisation).
  */
-const OPR_SHEET_ID = '1U4laSGNStUauoiJHoK61Unx__VTBPMDvT33Qkw9ZOj4';
-const OPR_DRIVE_FOLDER_ID = '1p15muaM4GAsNUhLlOXW8HuYRGRFEBql';
+const OPR_SHEET_ID = '1m5BKG3I86TjLAc-J3nnFstbd4s-KTr6Ms-nDy_jvAMI';
+const OPR_DRIVE_FOLDER_ID = '1p15muaM4GAsNUhLlOXW8HuYRGRFEBql-';
 const OPR_TAB_NAME = 'Laporan OPR';
 const OPR_HEADERS = [
   'ID Laporan', 'Tarikh Cipta', 'Nama Program', 'Unit', 'Tarikh Mula',
