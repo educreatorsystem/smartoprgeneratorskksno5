@@ -1,0 +1,20 @@
+{
+  "name": "SMART OPR GENERATOR — SEKOLAH KEBANGSAAN KELAPA SAWIT NO. 5",
+  "short_name": "OPR SK Kelapa Sawit 5",
+  "description": "Sistem Jana OPR 5 Templat dan Kalendar Program SEKOLAH KEBANGSAAN KELAPA SAWIT NO. 5",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0a3651",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "https://iili.io/WBwWxupD.png",
+      "type": "image/png",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}
