@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sk-kelapa-sawit-no5-opr-5-templat-20261226-skks5';
+const CACHE_NAME = 'opr-sk-kelapa-sawit-no5-savefix-v2-20261226';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './smart-opr-header.png'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting()));

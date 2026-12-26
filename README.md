@@ -24,3 +24,12 @@
 **Perhatian URL:** Pautan Apps Script dalam permintaan asal memaparkan satu URL sebagai teks, tetapi mempunyai sasaran URL berbeza. Konfigurasi ini menggunakan URL **sasaran pautan** (`https://script.google.com/macros/s/AKfycbxZUZYHihfFyWFfoyj2RKGji__JdNLEU5hbKUMX4-lJYHIES8ky9gbCUH_1xtS8CywP/exec`), bukan URL teks yang dipaparkan.
 
 Lencana tidak disimpan setempat kerana URL imej luar tidak dapat dimuat turun dalam persekitaran ini. Untuk ikon luar talian yang stabil, gantikan dengan fail PNG tempatan 192x192 dan 512x512.
+
+
+## Pembaikan sambungan Disember 2026
+- Ganti Code.gs dalam Apps Script dan deploy sebagai **new version**. URL /exec mesti dikemas kini dalam index.html jika deployment ID berubah.
+- Dalam editor Apps Script, jalankan UJI_SAMBUNGAN, UJI_TULIS_SHEET, UJI_TULIS_DRIVE satu per satu dan benarkan permission Google.
+- Tetapkan Web App: Execute as **Me**, Who has access **Anyone** (jika polisi organisasi membenarkan).
+- Muat naik index.html dan sw.js baharu ke GitHub Pages. HTML kini menggunakan GET JSONP untuk menyemak operasi POST sebelum memaparkan kejayaan.
+- Web App yang terbuka kepada umum membenarkan rekod dibaca/diubah/dipadam oleh sesiapa yang mengetahui URL. Untuk rekod sensitif, perlukan autentikasi sebelum digunakan.
+- Jika URL baru diperlukan, cari pemalar `APPS_SCRIPT_URL` dalam HTML.

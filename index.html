@@ -1422,6 +1422,58 @@
             showToast(`Ulasan automatik berjaya dijana (${categoryLabel}). Klik lagi untuk variasi ayat lain.`, 'success');
         }
 
+        // PENGESAHAN SIMPAN — Apps Script tidak membenarkan status POST dibaca dengan no-cors.
+        // Semak rekod sebenar melalui JSONP GET selepas POST; jangan paparkan kejayaan palsu.
+        function gasJsonp(params, timeoutMs = 13000) {
+            return new Promise((resolve, reject) => {
+                const cb = 'oprCallback_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+                const s = document.createElement('script');
+                let finished = false;
+                function finish(error, value) {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    delete window[cb];
+                    s.remove();
+                    if (error) reject(error); else resolve(value);
+                }
+                window[cb] = (data) => finish(null, data);
+                const q = new URLSearchParams({...params, callback: cb, _t: Date.now().toString()});
+                s.src = APPS_SCRIPT_URL + '?' + q.toString();
+                s.onerror = () => finish(new Error('Gagal menghubungi Apps Script. Semak URL deployment dan akses Anyone.'));
+                const timer = setTimeout(() => finish(new Error('Masa menunggu Apps Script tamat. Semak deployment.')), timeoutMs);
+                document.head.appendChild(s);
+            });
+        }
+        function delayOPR(ms) {return new Promise(resolve => setTimeout(resolve, ms));}
+        async function postThenVerify(payload, expectedReport, isDelete = false) {
+            // POST text/plain supaya tidak mencetuskan preflight CORS.
+            // Respons opaque tidak bermakna berjaya; pengesahan GET dibuat selepas itu.
+            await fetch(APPS_SCRIPT_URL, {
+                method: 'POST', mode: 'no-cors',
+                headers: {'Content-Type': 'text/plain;charset=utf-8'},
+                body: JSON.stringify(payload)
+            });
+            let lastError = '';
+            for (let attempt = 0; attempt < 5; attempt++) {
+                await delayOPR(attempt === 0 ? 1200 : 1800);
+                try {
+                    const check = await gasJsonp({action: 'verify', id: isDelete ? payload.id : expectedReport.id});
+                    if (check.status !== 'success') throw new Error(check.message || 'Semakan backend gagal');
+                    if (isDelete && !check.exists) return true;
+                    if (!isDelete && check.exists && check.report) {
+                        const r = check.report;
+                        const fields = ['namaProgram','unit','tarikhMula','tarikhAkhir','tempat','sasaran','objektif','kekuatan','kelemahan','penambahbaikan','namaGuru','jawatanGuru'];
+                        const matching = fields.every(k => String(r[k] || '') === String(expectedReport[k] || ''));
+                        // Jika ada foto baharu, pastikan URL Drive telah dipulangkan.
+                        const photoOK = (expectedReport.images || []).every((img, i) => !img || !img.startsWith('data:image/') || /^https?:\/\//.test((r.images || [])[i] || ''));
+                        if (matching && photoOK) return r;
+                    }
+                } catch (err) { lastError = err.message || String(err); }
+            }
+            throw new Error('Belum dapat mengesahkan simpanan di Google Sheet/Drive. ' + lastError + ' Jalankan UJI_SAMBUNGAN, UJI_TULIS_SHEET dan UJI_TULIS_DRIVE dalam Apps Script.');
+        }
+
         // FORM SUBMISSION (CREATE & UPDATE)
         async function handleFormSubmit(e) {
             e.preventDefault();
@@ -1453,41 +1505,34 @@
             saveBtn.disabled = true;
             saveBtnText.innerText = "Menyimpan Ke Google Sheet...";
 
-            // 1. Update Local Array
-            if (isEdit) {
-                const idx = reportsData.findIndex(r => r.id === editingId);
-                if (idx !== -1) reportsData[idx] = newReport;
-            } else {
-                reportsData.unshift(newReport);
-            }
-            saveLocalReports();
-            updateReportBadge();
-
-            // 2. Transmit to Google Apps Script Endpoint
+            // Simpan salinan setempat, tetapi jangan anggap ia telah disimpan di Sheet.
+            const originalReports = [...reportsData];
             try {
                 const payload = {
                     action: isEdit ? 'update' : 'create',
-                    sheetId: SHEET_ID,
-                    folderId: DRIVE_FOLDER_ID,
-                    report: newReport
+                    sheetId: SHEET_ID, folderId: DRIVE_FOLDER_ID, report: newReport
                 };
-
-                await fetch(APPS_SCRIPT_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                showToast(isEdit ? "Laporan berjaya dikemas kini di Google Sheet!" : "Laporan berjaya disimpan ke Google Sheet & Drive!", "success");
-            } catch (error) {
-                console.warn("Apps Script Call Error:", error);
-                showToast("Disimpan secara tempatan (Google Sheet tidak dapat dihubungi)", "info");
-            } finally {
-                saveBtn.disabled = false;
-                saveBtnText.innerText = "Simpan Laporan Ke Google Sheet";
+                const confirmed = await postThenVerify(payload, newReport);
+                if (isEdit) {
+                    const idx = reportsData.findIndex(r => r.id === editingId);
+                    if (idx !== -1) reportsData[idx] = confirmed;
+                    else reportsData.unshift(confirmed);
+                } else {
+                    reportsData.unshift(confirmed);
+                }
+                saveLocalReports();
+                updateReportBadge();
+                showToast(isEdit ? 'Disahkan: laporan dikemas kini dalam Google Sheet.' : 'Disahkan: laporan tersimpan dalam Google Sheet & gambar diproses di Drive.', 'success');
                 resetForm();
                 switchTab('list');
+            } catch (error) {
+                console.error('OPR cloud save failed:', error);
+                reportsData = originalReports;
+                showToast('GAGAL disahkan ke Google Sheet/Drive: ' + (error.message || error), 'error');
+                alert('Laporan belum dapat disahkan tersimpan dalam Google Sheet/Drive. Data borang masih ada untuk dicuba semula.\n\n' + (error.message || error));
+            } finally {
+                saveBtn.disabled = false;
+                saveBtnText.innerText = isEdit ? 'Kemas Kini Laporan' : 'Simpan Laporan Ke Google Sheet';
             }
         }
 
@@ -1873,27 +1918,20 @@
             switchTab('form');
         }
 
-        // DELETE REPORT
+        // DELETE REPORT — padam setempat hanya selepas status Sheet disahkan.
         async function deleteReport(id) {
-            if (!confirm("Adakah anda pasti mahu memadam laporan ini?")) return;
-
-            reportsData = reportsData.filter(r => r.id !== id);
-            saveLocalReports();
-            updateReportBadge();
-            renderReportsList();
-            renderCalendarView();
-
-            showToast("Laporan telah dipadam secara tempatan.", "success");
-
+            if (!confirm('Adakah anda pasti mahu memadam laporan ini?')) return;
             try {
-                fetch(APPS_SCRIPT_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'delete', sheetId: SHEET_ID, id: id })
-                });
-            } catch (e) {
-                console.warn("Delete remote error", e);
+                await postThenVerify({action: 'delete', sheetId: SHEET_ID, id: id}, null, true);
+                reportsData = reportsData.filter(r => r.id !== id);
+                saveLocalReports();
+                updateReportBadge();
+                renderReportsList();
+                renderCalendarView();
+                showToast('Rekod telah dipadam daripada Google Sheet.', 'success');
+            } catch (error) {
+                showToast('Pemadaman belum dapat disahkan dalam Google Sheet.', 'error');
+                alert('Pemadaman tidak dapat disahkan. ' + (error.message || error));
             }
         }
 
@@ -2123,20 +2161,20 @@
         }
 
         async function fetchReportsFromAppsScript() {
-            showToast("Menyemak rekod terkini di Google Sheet...", "info");
+            showToast('Menyemak rekod terkini di Google Sheet...', 'info');
             try {
-                const res = await fetch(`${APPS_SCRIPT_URL}?sheetId=${SHEET_ID}&action=read`);
-                const json = await res.json();
-                if (json.status === 'success' && Array.isArray(json.data)) {
-                    reportsData = json.data;
-                    saveLocalReports();
-                    updateReportBadge();
-                    renderReportsList();
-                    renderCalendarView();
-                    showToast("Rekod berjaya dikemas kini dari Google Sheet!", "success");
-                }
+                const json = await gasJsonp({action:'read'}, 20000);
+                if (json.status !== 'success') throw new Error(json.message || 'Ralat membaca rekod');
+                if (!Array.isArray(json.data)) throw new Error('Format data tidak sah');
+                reportsData = json.data;
+                saveLocalReports();
+                updateReportBadge();
+                renderReportsList();
+                renderCalendarView();
+                showToast('Rekod berjaya diambil daripada Google Sheet!', 'success');
             } catch (e) {
-                console.log("Reading from GAS skipped or running offline mode:", e);
+                console.warn('Gagal membaca rekod Google Sheet:', e);
+                showToast('Google Sheet tidak dapat dihubungi: memaparkan rekod tempatan jika ada.', 'error');
                 renderReportsList();
                 renderCalendarView();
             }
